@@ -911,7 +911,11 @@ async function syncProfileFromFc(kind: "profile" | "rate" | "psas") {
         currentPsasProfile.value = fcStore.config.psasProfile;
         if (await loadData()) {
             reloadFailed.value = false;
-            pidTuningStore.markProfileSelectionClean();
+            pidTuningStore.markProfileSelectionClean({
+                profile: kind === "profile",
+                rateProfile: kind === "rate",
+                psasProfile: kind === "psas",
+            });
             pendingFcProfile.value = null;
             let text, value;
             switch (kind) {
@@ -944,7 +948,11 @@ async function syncProfileFromFc(kind: "profile" | "rate" | "psas") {
                 // follow the profile that is now displayed, or Save stays enabled and navigation
                 // reports unsaved changes for a switch the user did not make. Do NOT touch
                 // profileUnsaved — a pending copy/reset must stay unsaved.
-                pidTuningStore.markProfileSelectionClean();
+                pidTuningStore.markProfileSelectionClean({
+                    profile: kind === "profile",
+                    rateProfile: kind === "rate",
+                    psasProfile: kind === "psas",
+                });
                 pendingFcProfile.value = null;
                 let text, value;
                 switch (kind) {

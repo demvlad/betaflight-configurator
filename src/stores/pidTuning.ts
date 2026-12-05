@@ -138,10 +138,43 @@ export const usePidTuningStore = defineStore("pidTuning", () => {
         manualFilterCutoffs.dterm = null;
     }
 
-    const { dirty: profileChanged, markClean: markProfileSelectionClean } = useDirtyState(
-        () => `${fcStore.config.profile}:${fcStore.config.rateProfile}:${fcStore.config.psasProfile}`,
+    // Per-axis baselines for the profile selection. The FC can switch one axis (e.g. PSAS)
+    // on its own; accepting that switch must not mark an unsaved selection on another axis
+    // (e.g. a rate profile the user picked but did not save) as clean.
+    const { dirty: profileAxisDirty, markClean: markProfileAxisClean } = useDirtyState(
+        () => String(fcStore.config.profile),
         { promptOnLeave: false },
     );
+    const { dirty: rateProfileAxisDirty, markClean: markRateProfileAxisClean } = useDirtyState(
+        () => String(fcStore.config.rateProfile),
+        { promptOnLeave: false },
+    );
+    const { dirty: psasProfileAxisDirty, markClean: markPsasProfileAxisClean } = useDirtyState(
+        () => String(fcStore.config.psasProfile),
+        { promptOnLeave: false },
+    );
+
+    const profileChanged = computed(
+        () => profileAxisDirty.value || rateProfileAxisDirty.value || psasProfileAxisDirty.value,
+    );
+
+    /**
+     * Adopt the FC's current profile selection as clean. Pass the axes the FC actually changed
+     * (or omit to mark all three). Per-axis so accepting a PSAS switch does not clear an unsaved
+     * rate/PID selection.
+     */
+    function markProfileSelectionClean(axes?: { profile?: boolean; rateProfile?: boolean; psasProfile?: boolean }) {
+        const all = !axes;
+        if (all || axes.profile) {
+            markProfileAxisClean();
+        }
+        if (all || axes.rateProfile) {
+            markRateProfileAxisClean();
+        }
+        if (all || axes.psasProfile) {
+            markPsasProfileAxisClean();
+        }
+    }
 
     // Rewriting profile data (MSP_SET_RESET_CURR_PID, MSP_COPY_PROFILE) needs a flag rather than a
     // baseline: switching back to the original profile really does undo a switch, but a reset or a
